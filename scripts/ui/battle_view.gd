@@ -9,7 +9,6 @@ const TRACK_LEN := 8
 
 var battle: Battle
 var seed_value := 1
-var auto_mode := false
 var hero_views: Array[UnitView] = []
 var enemy_views: Array[UnitView] = []
 var views := {}  # Unit -> UnitView
@@ -27,7 +26,6 @@ var btn_attack: Button
 var btn_skill: Button
 var btn_ult: Button
 var btn_surge: Button
-var btn_auto: Button
 var picker: PanelContainer
 var end_panel: PanelContainer
 var end_label: Label
@@ -102,8 +100,6 @@ func _build_ui() -> void:
 	btn_skill = _button("Skill", Vector2(190, 1070), Vector2(160, 110), _on_skill)
 	btn_ult = _button("Ultimate", Vector2(360, 1070), Vector2(160, 110), _on_ult)
 	btn_surge = _button("Surge", Vector2(530, 1070), Vector2(170, 110), _on_surge)
-	btn_auto = _button("Auto: OFF", Vector2(530, 1195), Vector2(170, 64), _on_auto)
-	btn_auto.add_theme_font_size_override("font_size", 20)
 	var restart := _button("New battle", Vector2(20, 1195), Vector2(200, 64), func(): start_battle(seed_value + 1))
 	restart.add_theme_font_size_override("font_size", 20)
 
@@ -242,7 +238,7 @@ func _run_loop() -> void:
 		if current == null:
 			break
 		_set_active(current)
-		if current.side == 1 or auto_mode:
+		if current.side == 1:
 			await get_tree().create_timer(0.35).timeout
 			if battle != my_battle:
 				return
@@ -328,10 +324,9 @@ func _do_surge(branch: String) -> void:
 	busy = false
 	_refresh_controls()
 
-func _on_auto() -> void:
-	auto_mode = not auto_mode
-	btn_auto.text = "Auto: ON" if auto_mode else "Auto: OFF"
-	if auto_mode and waiting_for_player and not busy:
+## Test hook only (screenshots): lets the AI take the current hero's turn. Not in the game UI.
+func debug_ai_turn() -> void:
+	if _can_act():
 		battle.ai_act(current)
 		player_acted.emit()
 
@@ -388,7 +383,7 @@ func _refresh_controls() -> void:
 		btn_skill.text = "Skill"
 		btn_ult.text = "Ultimate"
 		btn_surge.text = "Surge"
-		hint_label.text = "" if current == null else ("Auto battle" if auto_mode else "Enemy turn")
+		hint_label.text = "" if current == null else "Enemy turn"
 	for b in [btn_skill, btn_ult, btn_surge]:
 		b.add_theme_font_size_override("font_size", 19)
 	sp_bar.queue_redraw()
@@ -436,8 +431,6 @@ func _apply_event(e: Dictionary) -> float:
 				_banner("%s · %s" % [u.form_name(), e["name"]], col)
 			if u.side == 1:
 				views[u].lunge(1.0)
-			elif auto_mode:
-				views[u].lunge(-1.0)
 			return 0.3
 		"damage":
 			var u: Unit = e["unit"]

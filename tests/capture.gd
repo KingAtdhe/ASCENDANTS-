@@ -44,13 +44,16 @@ func _run() -> void:
 	view._on_skill()
 	await _wait(0.75)
 	await _shot("04_skill_hit")
-	view._on_auto()
-	await _wait(9.0)
-	await _shot("05_auto_mid_battle")
 	var t := 0.0
-	while view.battle.result == "" and t < 240.0:
-		await _wait(0.5)
-		t += 0.5
+	var shot_taken := false
+	while view.battle.result == "" and t < 300.0:
+		if view._can_act():
+			view.debug_ai_turn()
+		await _wait(0.25)
+		t += 0.25
+		if not shot_taken and t > 9.0:
+			shot_taken = true
+			await _shot("05_mid_battle")
 	await _wait(1.0)
 	await _shot("06_end")
 	get_tree().quit()
