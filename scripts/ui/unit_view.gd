@@ -12,6 +12,17 @@ var _flash := 0.0
 var _time := 0.0
 var _shown_hp := 0.0
 var _body_offset := Vector2.ZERO
+var _tex_cache := {}
+
+## Character art (made in the Claude Design canvas, exported from art/make_art.py).
+func _texture() -> Texture2D:
+	var key := unit.id
+	if unit.surged() and unit.branch != "":
+		key += "_" + unit.branch.to_lower()
+	if not _tex_cache.has(key):
+		var p := "res://art/characters/%s.png" % key
+		_tex_cache[key] = load(p) if ResourceLoader.exists(p) else null
+	return _tex_cache[key]
 
 func setup(u: Unit, box: Vector2) -> void:
 	unit = u
@@ -85,38 +96,15 @@ func _draw() -> void:
 			var rr := (58.0 + k * 8.0 + sin(_time * 4.0 + k) * 4.0) * s
 			draw_arc(c, rr, 0, TAU, 48, Color(col.r, col.g, col.b, 0.45 - k * 0.12), 4.0)
 
-	var fill := col.darkened(0.15)
-	var edge := col.lightened(0.45)
-	if _flash > 0.0:
-		fill = fill.lerp(Color.WHITE, _flash)
-	var pts := _role_shape(unit.role, c, s * (1.3 if unit.is_boss else 1.0))
-	draw_colored_polygon(pts, fill)
-	var closed := pts.duplicate()
-	closed.append(pts[0])
-	draw_polyline(closed, edge, 3.0, true)
-	# Inner highlight.
-	draw_circle(c + Vector2(-16, -22) * s, 9 * s, Color(1, 1, 1, 0.22))
-
-	if unit.role == "Weaver":
-		for k in 3:
-			var a := _time * 1.8 + k * TAU / 3.0
-			draw_circle(c + Vector2(cos(a) * 58, sin(a) * 20 - 10) * s, 7 * s, edge)
-	if unit.surged():
-		# Crown spikes mark an evolved form.
-		var top := c + Vector2(0, -62) * s
-		var crown := PackedVector2Array([top + Vector2(-26, 8) * s, top + Vector2(-18, -16) * s, top + Vector2(-8, 2) * s,
-			top + Vector2(0, -24) * s, top + Vector2(8, 2) * s, top + Vector2(18, -16) * s, top + Vector2(26, 8) * s])
-		draw_colored_polygon(crown, Color(1, 0.9, 0.4))
-
-	# Eyes: heroes friendly, enemies angry.
-	var eye_y := c.y - 6 * s
-	for side in [-1, 1]:
-		var ep := Vector2(c.x + side * 15 * s, eye_y)
-		_draw_ellipse(ep, Vector2(8, 10) * s, Color.WHITE)
-		var look := Vector2(0, -2 if unit.side == 0 else 3) * s
-		draw_circle(ep + look, 4.2 * s, Color(0.1, 0.08, 0.15) if unit.side == 0 else Color(0.85, 0.1, 0.15))
-		if unit.side == 1:
-			draw_line(ep + Vector2(-9 * side, -14) * s, ep + Vector2(7 * side, -9) * s, Color(0.1, 0.08, 0.15), 3.5 * s)
+	var tex := _texture()
+	if tex != null:
+		var th := size.y * (0.72 if unit.is_boss else 0.68) * (1.08 if unit.surged() else 1.0)
+		var tw := th * tex.get_width() / tex.get_height()
+		var rect := Rect2(Vector2(size.x / 2.0 - tw / 2.0 + _body_offset.x, foot.y - th + 6 + _body_offset.y + bob * 0.5), Vector2(tw, th))
+		var m := Color(1, 1, 1).lerp(Color(2.4, 2.4, 2.4), _flash)
+		draw_texture_rect(tex, rect, false, m)
+	else:
+		_draw_placeholder(c, s, col)
 
 	# Name, bars and status.
 	var y := size.y * 0.72
@@ -182,3 +170,14 @@ func _draw_ellipse(center: Vector2, radii: Vector2, fill: Color, outline: Color 
 	if outline.a > 0.0:
 		pts.append(pts[0])
 		draw_polyline(pts, outline, width, true)
+
+func _draw_placeholder(c: Vector2, s: float, col: Color) -> void:
+	var fill := col.darkened(0.15)
+	var edge := col.lightened(0.45)
+	if _flash > 0.0:
+		fill = fill.lerp(Color.WHITE, _flash)
+	var pts := _role_shape(unit.role, c, s * (1.3 if unit.is_boss else 1.0))
+	draw_colored_polygon(pts, fill)
+	var closed := pts.duplicate()
+	closed.append(pts[0])
+	draw_polyline(closed, edge, 3.0, true)

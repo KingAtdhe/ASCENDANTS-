@@ -27,3 +27,9 @@ godot --headless --path . --script res://tests/run_tests.gd
 ```
 
 A push to `main` builds a debug APK and attaches it to a GitHub Release (`apk-<version>`).
+
+## Art
+
+Character art lives in `art/characters/` (PNG, 2× of the SVG source). The source is `art/make_art.py`, a flat chibi
+style shared with the "ASCENDANTS – Hero Art" Claude Design canvas: 4 starter heroes with both stage-2 branch forms,
+plus the 4 enemies. Surge swaps a hero to its branch art (`<hero>_a.png` / `<hero>_b.png`).
